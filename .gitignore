@@ -2,7 +2,7 @@ _is/
 tools/venv/
 tools/venv-tts/
 tools/node_modules/
-tools/__pycache__/
+__pycache__/
 modeller/
 UYAN.mp4
 UYAN-yedek-*/
