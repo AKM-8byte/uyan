@@ -1,0 +1,8 @@
+import * as THREE from 'three';
+import { protMat } from '../core/molek.js';
+export function alyuvarGeo(seg = 22) { const p = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI, r = Math.sin(a), q = r * r; p.push(new THREE.Vector2(Math.max(r, .0001), -Math.cos(a) * (.16 + .62 * q - .42 * q * q) * .62)); } return new THREE.LatheGeometry(p, seg); }
+// n alyuvar; vs içinde 'yer' (vec3 dünya-yerel konum), 'boy' ve 'don' (dönme açısı) kurulur
+export function alyuvarlar(uni, n, { bas = '', vs, ek = {}, renk = [.62, .045, .035], ozel }) {
+  const g = alyuvarGeo(), A = new Float32Array(n * 4), B = new Float32Array(n * 4); for (let i = 0; i < n; i++) { A.set([Math.random(), Math.random(), Math.random(), Math.random()], i * 4); const q = ozel?.(i) || [Math.random(), Math.random(), Math.random(), Math.random()]; B.set(q, i * 4); } g.setAttribute('aA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('aB', new THREE.InstancedBufferAttribute(B, 4));
+  const m = protMat(uni, { renk, puruz: 0, par: .6, kenar: .75, ek, bas: 'attribute vec4 aA,aB;mat3 eks(vec3 k,float a){float c=cos(a),s=sin(a);k=normalize(k);return mat3(c+k.x*k.x*(1.-c),k.x*k.y*(1.-c)-k.z*s,k.x*k.z*(1.-c)+k.y*s,k.y*k.x*(1.-c)+k.z*s,c+k.y*k.y*(1.-c),k.y*k.z*(1.-c)-k.x*s,k.z*k.x*(1.-c)-k.y*s,k.z*k.y*(1.-c)+k.x*s,c+k.z*k.z*(1.-c));}' + bas, vs: `vec3 yer=vec3(0.);float boy=1.,don=aA.x*6.28+uT*(.3+aA.y*.8);c*=.75+.5*aA.z;${vs} mat3 D=eks(aA.yzw-.5+.01,don);p=D*p*boy+yer;n=D*n;` }); m.vertexShader = m.vertexShader.replace('modelMatrix*instanceMatrix', 'modelMatrix'); const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; return o;
+}

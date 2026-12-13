@@ -1,0 +1,56 @@
+// Kas: demet -> lif -> lifçik -> ince ve kalın iplikler. Tek sürekli yaklaşma.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { kam, nefes, tanecik, tup, V } from '../core/arac.js';
+import { Iz, adim, adim5, kar, rasgele, sik } from '../core/mat.js';
+import { molUni, kureler, protMat } from '../core/molek.js';
+const C = .0062; // iplik dünyasının ölçeği
+export async function kur() {
+  const scene = new THREE.Scene(), camera = kam(34, .01, 400), R = rasgele(17); const uni = molUni({ sis: [.022, .004, .005], sisK: .02, l1: [-.2, .9, .45], c1: [1.0, .72, .62], l2: [.5, -.5, .6], c2: [.62, .12, .16], ort: [.028, .010, .014] }); scene.userData.zemin = new THREE.Color(.022, .004, .005);
+  const sil = (r, x0, x1, sg = 40, uz = 160, bom = 0) => { const p = []; for (let i = 0; i <= uz; i++) { const u = i / uz, e = Math.min(1, (1 - u) * uz / 2.5); p.push(new THREE.Vector2(r * Math.sqrt(1 - Math.pow(1 - e, 2)) + .0001, x0 + (x1 - x0) * u)); } const g = new THREE.LatheGeometry(p, sg); g.rotateZ(-Math.PI / 2); return g; };
+  const uKas = { value: 0 };
+  // A: lif demeti
+  const bant = (f, g) => `float bx=vP.x*${f.toFixed(1)}*(1.+uK*.35);float w=fwidth(bx);float b=.5+.5*sin(bx);b=mix(smoothstep(.25,.75,b),.5,smoothstep(1.2,3.5,w));c*=mix(1.,${g.toFixed(2)},b);`;
+  const lifM = (renk, f, g, ek = '') => protMat(uni, { renk, puruz: 0, par: .9, kenar: .8, ek: { uK: uKas }, bas: 'attribute vec4 aA;uniform float uK;', vs: `float sk=1.+uK*.10;p.yz*=sk;c=uRenk*(.75+.5*aA.x);`, fs: bant(f, g) + `float da=fbm3(vP*vec3(.7,5.,5.));c*=.65+.7*da;` + ek });
+  const yama = m => { m.fragmentShader = m.fragmentShader.replace('uniform float uT;', 'uniform float uT,uK;'); return m; };
+  const diz = (g, m, yer) => { const n = yer.length, A = new Float32Array(n * 4), im = new THREE.InstancedMesh(g, m, n), M = new THREE.Matrix4(); yer.forEach((p, i) => { M.makeRotationX(R() * 6.28); M.setPosition(p[0], p[1], p[2]); im.setMatrixAt(i, M); A.set([R(), R(), R(), R()], i * 4); }); g.setAttribute('aA', new THREE.InstancedBufferAttribute(A, 4)); im.frustumCulled = false; scene.add(im); return im; };
+  const hex = (n, a, bos) => { const r = []; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const y = (i + j * .5) * a, z = j * a * .866; if (Math.hypot(y, z) <= n * a + .01 && !(bos && i === 0 && j === 0)) r.push([y, z]); } return r; };
+  const A = yama(lifM([.40, .050, .050], 9, .72, 'float cek=smoothstep(.50,.58,fbm3(vP*vec3(.35,3.,3.)+vC.x*9.));c=mix(c,vec3(.35,.12,.22),cek*.35);'));
+  diz(sil(.97, -70, 0, 36, 200), A, hex(5, 2.03, true).map(([y, z]) => [-1.5 - R() * 3 - Math.hypot(y, z) * .35, y, z])); const kah = diz(sil(.97, -70, 0, 64, 240), A, [[5, 0, 0]]);
+  // bağ dokusu + kılcal damarlar
+  const kg = []; for (let i = 0; i < 46; i++) { const a = R() * 6.28, r = 1.1 + R() * 8, P = []; let f = a; for (let x = -40; x <= -2; x += 2) { f += (R() - .5) * .12; P.push(V(x, Math.cos(f) * r, Math.sin(f) * r)); } kg.push(tup(new THREE.CatmullRomCurve3(P), 90, 6, () => .09 + .05 * Math.sin(i))); }
+  const km = protMat(uni, { renk: [.55, .10, .10], ornekli: false, puruz: 0, par: .7, kenar: .9 }); const kl = new THREE.Mesh(mergeGeometries(kg), km); scene.add(kl);
+  // B: lifçikler
+  const B = yama(lifM([.50, .10, .085], 24.2, .42)); const yB = hex(8, .108, true).filter(([y, z]) => Math.hypot(y, z) < .9); diz(sil(.0505, -9, 0, 14, 60), B, yB.map(([y, z]) => [5.5 + R() * .35 - Math.hypot(y, z) * .25, y, z])); diz(sil(.0505, -9, 0, 40, 160), B, [[7.0, 0, 0]]);
+  const miG = new THREE.CapsuleGeometry(.016, .09, 6, 12); miG.rotateZ(Math.PI / 2); const miM = yama(lifM([.50, .30, .16], 220, .6)); diz(miG, miM, Array.from({ length: 420 }, () => { const [y, z] = yB[Math.floor(R() * yB.length)], a = R() * 6.28; return [5.6 - R() * 1.8, y + Math.cos(a) * .062, z + Math.sin(a) * .062]; }));
+  // C: iplikler. Yerel birimde; x ekseni boyunca, sarkomer boyu SL
+  const g = new THREE.Group(); g.scale.setScalar(C); g.position.set(7.29, 0, 0); scene.add(g); const SL = 46, KALIN = 14.5, INCE = 17.5; const sark = [0, 1, 2], X0 = -30; const uS = { value: 0 }, uFz = { value: 0 };
+  const kal = hex(3, 3.0).filter(p => p[1] < 3), inc = []; for (const [y, z] of hex(4, 3.0)) for (const s of [1, -1]) { const q = [y, z + s * 1.732]; if (q[1] < 2 && Math.hypot(...q) < 9.8 && !inc.some(p => Math.hypot(p[0] - q[0], p[1] - q[1]) < .1)) inc.push(q); }
+  // sarkomer merkezleri kasılınca birbirine yaklaşır: merkez = X0 + i*(SL-2*uS)
+  const mer = `(${X0.toFixed(1)}+aB.x*(${SL.toFixed(1)}-2.*uS))`;
+  { const t = new THREE.CylinderGeometry(.36, .36, KALIN * 2, 16, 60, false); t.rotateZ(Math.PI / 2); const n = kal.length * 3, B4 = new Float32Array(n * 4); let k = 0; for (const s of sark) for (const [y, z] of kal) B4.set([s, y, z, R()], k++ * 4); t.setAttribute('aB', new THREE.InstancedBufferAttribute(B4, 4)); const m = protMat(uni, { renk: [.60, .10, .20], par: .6, kenar: .9, puruz: 0, ek: { uS }, bas: 'attribute vec4 aB;uniform float uS;', vs: `float e=smoothstep(${KALIN.toFixed(1)},${(KALIN - 1.5).toFixed(1)},abs(p.x));p.yz*=mix(.3,1.,e);float tw=sin(atan(p.y,p.z)*3.+p.x*1.1);p.yz*=1.+.10*tw;c*=.8+.35*tw;p+=vec3(${mer},aB.y,aB.z);` }); m.vertexShader = m.vertexShader.replace('modelMatrix*instanceMatrix', 'modelMatrix'); const o = new THREE.InstancedMesh(t, m, n); o.frustumCulled = false; g.add(o); }
+  { // başlar (miyozin kolları)
+    const bl = (r, x, y, sx, sy) => { const q = new THREE.IcosahedronGeometry(r, 1); q.scale(sx, sy, 1); q.translate(x, y, 0); return q; }; const h = mergeGeometries([bl(.15, 0, .16, .8, 1.9), bl(.15, .02, .52, .8, 1.7), bl(.27, .05, .95, 1.15, 1.0), bl(.2, .24, 1.10, 1, 1)]); const L = []; for (const s of sark) for (const [y, z] of kal) for (let x = 1.8; x < KALIN - .4; x += .72) for (const sg of [1, -1]) { const a = (x * 1.35) % 6.283; for (const d of [0, Math.PI]) L.push([s, y, z, 0, sg * x, a + d, R(), sg]); } const n = L.length, b = new Float32Array(n * 4), c4 = new Float32Array(n * 4); L.forEach((l, i) => { b.set([l[0], l[1], l[2], 0], i * 4); c4.set([l[4], l[5], l[6], l[7]], i * 4); }); h.setAttribute('aB', new THREE.InstancedBufferAttribute(b, 4)); h.setAttribute('aC', new THREE.InstancedBufferAttribute(c4, 4));
+    const m = protMat(uni, { renk: [.92, .30, .30], par: .7, kenar: .9, puruz: 0, ek: { uS, uFz }, bas: 'attribute vec4 aB,aC;uniform float uS,uFz;', vs: `float f=fract(uFz+aC.z);float bag=smoothstep(.0,.10,f)*(1.-smoothstep(.58,.68,f));float cek=smoothstep(.12,.55,f)*(1.-smoothstep(.68,.95,f));float ak=step(.001,uFz)*1.;
+      float eg=mix(.55,-.55,cek)*ak+.15*(1.-ak);p.x*=aC.w;float yy=p.y;p.y*=mix(.80,1.0,bag*ak);float cc=cos(eg*aC.w),ss=sin(eg*aC.w);float k=smoothstep(.1,.5,yy);vec2 q=vec2(p.x*cc+p.y*ss,-p.x*ss+p.y*cc);p.xy=mix(p.xy,q,k);p.y+=.30;
+      is=ak*(bag*.55*smoothstep(.1,.2,f)*(1.-smoothstep(.3,.55,f))+exp(-pow((f-.63)*14.,2.))*.9);c=mix(c,vec3(1.,.72,.30),exp(-pow((f-.63)*14.,2.))*ak*.8);
+      float ca=cos(aC.y),sa=sin(aC.y);p.yz=vec2(p.y*ca-p.z*sa,p.y*sa+p.z*ca);n.yz=vec2(n.y*ca-n.z*sa,n.y*sa+n.z*ca);p+=vec3(${mer}+aC.x,aB.y,aB.z);` }); m.vertexShader = m.vertexShader.replace('modelMatrix*instanceMatrix', 'modelMatrix'); const o = new THREE.InstancedMesh(h, m, n); o.frustumCulled = false; g.add(o); }
+  // ince iplikler: iki sarmal boncuk dizisi
+  { const P = [], K = []; for (const s of sark) for (const [y, z] of inc) for (const sg of [1, -1]) for (let i = 0; i < INCE / .40; i++) for (const d of [0, 1]) { P.push(i * .40 + d * .2, y, z); K.push(s, sg, d * Math.PI + i * .40 * .95, R()); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('aB', new THREE.Float32BufferAttribute(K, 4)); const o = kureler({ geo: q, uni, ek: { uS }, par: .35, kenar: .6, bas: 'attribute vec4 aB;uniform float uS;', vs: `float ze=${(SL / 2).toFixed(1)}-uS;float x=aB.y*(ze-p.x);p=vec3(${mer}+x,p.y+cos(aB.z)*.20,p.z+sin(aB.z)*.20);r=.27*${C};c=mix(vec3(.16,.42,.50),vec3(.40,.66,.62),aB.w);` }); g.add(o); }
+  { // Z çizgileri: ağ örgüsü
+    const zg = [], ba = inc.map(p => V(0, p[0], p[1])); for (let i = 0; i < ba.length; i++) for (let j = i + 1; j < ba.length; j++) if (ba[i].distanceTo(ba[j]) < 2.1) { const a = ba[i], b = ba[j], o = (i + j) % 2 ? .55 : -.55; zg.push(tup(new THREE.CatmullRomCurve3([a, a.clone().lerp(b, .5).add(V(o, 0, 0)), b]), 8, 6, () => .17)); } const zm = mergeGeometries(zg); const nn = 4; const B4 = new Float32Array(nn * 4); for (let i = 0; i < nn; i++) B4.set([i - .5, 0, 0, 0], i * 4); zm.setAttribute('aB', new THREE.InstancedBufferAttribute(B4, 4)); const m = protMat(uni, { renk: [.30, .62, .70], par: .5, kenar: .9, puruz: 0, ek: { uS }, bas: 'attribute vec4 aB;uniform float uS;', vs: `p.x+=${mer};` }); m.vertexShader = m.vertexShader.replace('modelMatrix*instanceMatrix', 'modelMatrix'); const o = new THREE.InstancedMesh(zm, m, nn); o.frustumCulled = false; g.add(o); }
+  const atp = tanecik({ sayi: 1500, yer: () => [(R() - .5) * 120 - 10, (R() - .5) * 26, (R() - .5) * 26], boy: .34 * C, renk: [1, .74, .32], opak: .9, vs: `p+=sin(uT*(.6+aR.w)+aR.xyz*40.)*1.1;a=.15+.85*smoothstep(.6,1.,sin(uT*(1.5+aR.x*2.)+aR.y*30.));` }); g.add(atp);
+  // --- kamera: hedef noktaya üstel yaklaşma ---
+  const F = V(7.29 + (X0 + 23) * C * 1, 0, 0); const Z = new Iz([[-1.2, Math.log(34)], [2.5, Math.log(15)], [6, Math.log(2.4)], [9, Math.log(.25)], [11.5, Math.log(.105)], [15, Math.log(.080)], [19.5, Math.log(.092)], [22.2, Math.log(1.6)], [24.5, Math.log(26)]]);
+  const ac = new Iz([[-1.2, [.95, .42]], [4, [.70, .34]], [9, [.30, .22]], [15, [-.06, .16]], [19.5, [-.28, .20]], [24.5, [.5, .35]]]), hd = new Iz([[-1.2, [1, 0, 0]], [2.5, [3.6, 0, 0]], [6, [6.3, 0, 0]], [8.6, [F.x, 0, 0]], [11, [F.x + 3 * C, 0, 0]], [14, [F.x + 11 * C, 0, 0]], [20.3, [F.x + 11 * C, 0, 0]], [21.8, [6.2, 0, 0]], [24.5, [2, 0, 0]]], { mono: true });
+  const bk = { poz: 1.2, parla: .7, parlaEsik: .9, vinyet: .5, gren: .04, kontrast: 1.1, doy: 1.04, diyafram: 8, odakEnB: 16 };
+  return { scene, camera, formulNoktasi(t) { return F; }, bakis: bk, guncelle(t, s) { const z = s.saat; uni.uT.value = z; atp.material.uniforms.uT.value = z; const k = adim(10.5, 19, t), cek = kar(0, 5.2, k); uS.value = cek; uFz.value = t < 10.2 ? 0 : (t - 10.2) * .62 + .001; uKas.value = adim(20, 23, t);
+      const d = Math.exp(Z.al(t)), [yaw, pit] = ac.al(t), h = hd.al(t); camera.position.set(h[0] + Math.sin(yaw) * Math.cos(pit) * d, h[1] + Math.sin(pit) * d, h[2] + Math.cos(yaw) * Math.cos(pit) * d); camera.up.set(0, 1, 0); camera.lookAt(h[0], h[1], h[2]); camera.near = d * .03; camera.far = Math.max(d * 60, 60); camera.fov = 34; nefes(camera, z, 1);
+      uni.uSisK.value = .55 / Math.max(d, .02) * .55 * kar(.5, .25, adim(2, 4, d)); bk.odak = d - 3.2 * C * adim(8, 11, t) * (1 - adim(20, 21, t)); bk.diyafram = kar(8, 4.5, adim(8, 11, t)); // Önce lif ucunun içinde, yaklaşırken kesintisiz açılır.
+      const acil = 1 - adim(4.5, 10, d);
+      g.visible = acil > 0;
+      g.scale.set(C * acil, C * acil, C * acil);
+      g.position.x = 6.90 + (7.29 - 6.90) * acil;
+      atp.visible = d < .85;
+      atp.material.uniforms.uO.value = .9 * (1 - adim(.45, .85, d)); atp.material.uniforms.uOdak.value = d; atp.material.uniforms.uDiy.value = 6; } };
+}

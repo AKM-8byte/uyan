@@ -1,0 +1,7 @@
+// node dene.mjs cikti.jpg sahne t "js (o=sahne nesnesi, film)" : kareden önce çalıştırılır, kamera ezilebilir
+import p from 'puppeteer-core'; import fs from 'node:fs'; import { sunucu } from './sunucu.mjs';
+const [, , cikti, sahne, t, js, W = 1280] = process.argv; const s = await sunucu(); const b = await p.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, protocolTimeout: 600000, args: ['--ignore-gpu-blocklist', '--use-angle=d3d11', '--force_high_performance_gpu'] });
+const g = await b.newPage(); await g.setViewport({ width: +W, height: Math.round(W / 2.35) + 2 }); g.on('console', m => { if (['error', 'warn'].includes(m.type()) && !/404|X3595/.test(m.text())) console.log(m.text().slice(0, 900)); }); g.on('pageerror', e => console.log('SAYFA', e.message));
+await g.goto(`http://127.0.0.1:${s.address().port}/?kayit&hata&sahne=${sahne}&t=${t}`); await g.waitForFunction('window.UYAN&&UYAN.hazir', { timeout: 200000 });
+const r = await g.evaluate(async (sahne, t, js) => { const f = UYAN, sa = f.sah.find(x => x.id === sahne), o = sa.o, es = o.guncelle.bind(o); const fn = new Function('o', 'film', 't', js); let ret; o.guncelle = (a, b) => { es(a, b); ret = fn(o, f, a); }; await f.kare(sa.bas + t, 0); await f.kare(sa.bas + t, 0); return [f.tuval.toDataURL('image/jpeg', .9), JSON.stringify(ret)]; }, sahne, +t, js || '');
+fs.writeFileSync(cikti, Buffer.from(r[0].split(',')[1], 'base64')); console.log(r[1]); await b.close(); s.close();

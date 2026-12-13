@@ -1,0 +1,21 @@
+// Yatağın kenarı: ağırlık mavi iner, zeminin cevabı altın çıkar. Altın maviyi geçince gövde yükselir.
+import * as THREE from 'three';
+import { kam, nefes, V } from '../core/arac.js';
+import { Iz, adim, adim5, kar, sik } from '../core/mat.js';
+import { odaKur } from '../ortak/oda.js';
+import { kahraman } from '../ortak/kahraman.js';
+import { huzme, yerIsigi } from '../ortak/kuvvet.js';
+export async function kur(ctx) {
+  const scene = new THREE.Scene(), camera = kam(40, .01, 60); const O = await odaKur(ctx, scene, {}), K = await kahraman('ev', scene); const duz = (a, b) => new THREE.CatmullRomCurve3([a, a.clone().lerp(b, .5), b]);
+  const mavi = huzme({ egri: duz(V(0, 1, 0), V(0, 0, 0)), renk: [.16, .46, 1], sayi: 90, en: .085, tel: .0032, hiz: .75 }), altin = ['l', 'r'].map((k, i) => huzme({ egri: duz(V(0, 0, 0), V(0, 1, 0)), renk: [1, .48, .09], sayi: 60, en: .05, tel: .0030, tohum: i + 4, hiz: .9 })), yer = [0, 1].map(() => yerIsigi({ renk: [1, .58, .14], boy: .62 })); scene.add(mavi, ...altin, ...yer); mavi.userData.u.uOrt.value = .75; altin.forEach(a => a.userData.u.uOrt.value = .55);
+  const KT = new Iz([[9.2, 0], [12, .9], [15.4, 2.0], [16.2, 2.55], [17.7, 4.5], [18.6, 5]], { mono: true }); const q = V(), q2 = V(); const kP = new Iz([[-1.4, [1.10, .10, -.20]], [3, [1.02, .16, .12]], [6, [.62, .52, .95]], [8.6, [-.55, 1.02, 1.12]], [12, [-1.0, 1.12, .72]], [16, [-1.12, 1.30, .40]], [19, [-1.0, 1.42, -.05]], [22, [-.55, 1.36, -.34]], [24.4, [.10, 1.24, -.45]], [25.8, [.26, 1.22, -.45]]]), kB = new Iz([[-1.4, [.36, .10, -.46]], [3, [.34, .18, -.46]], [6, [.18, .40, -.46]], [8.6, [.22, .62, -.46]], [12, [.30, .78, -.46]], [16, [.38, 1.0, -.46]], [19, [.40, 1.12, -.46]], [22, [.40, 1.20, -.46]], [24.4, [.42, 1.20, -.45]], [25.8, [.46, 1.20, -.45]]]);
+  const bk = { poz: 2.2, parla: .6, parlaEsik: 1.05, vinyet: .48, gren: .035, kontrast: 1.08, doy: 1.02, diyafram: 5, odakEnB: 12, tonAlt: [.004, .006, .012] };
+  return { scene, camera, formulNoktasi(t) { return K.kemik('pelvis').getWorldPosition(V()); }, bakis: bk, noktalar: [], guncelle(t, s) { const z = s.saat; O.guncelle(z); if (O.o.slippers) O.o.slippers.visible = true; const kt = KT.al(t); if (t < 9.2) K.karistir([['otur', ((z % 4) + 4) % 4, 1 - adim(7.8, 9.2, t)], ['kalk', 0, adim(7.8, 9.2, t)]]); else K.karistir([['kalk', Math.min(kt, 4.98), 1]]); K.guncelle();
+      // kuvvetler: mavi = ağırlık, altın = zeminin cevabı. Yükselirken altın büyür
+      const pe = K.kemik('pelvis')?.getWorldPosition(q) || V(0, .6, -.45); const ba = adim(1.6, 4, t), so = 1 - adim(20.5, 22.5, t); const iv = Math.max(0, Math.sin(Math.PI * sik((t - 10.2) / 6.2))); const otur = 1 - adim(10, 13, t); const ag = ba * so, zem = ba * so * (kar(1, .42, otur) + iv * .95);
+      const otur2 = adim(.62, .92, pe.y); const ux = kar(pe.x + .10, pe.x, 1 - otur); mavi.position.set(ux, .01, pe.z); mavi.scale.set(1, pe.y * .98 + .46 * otur2, 1); mavi.userData.u.uEn.value = kar(.085, .21, otur2); mavi.userData.u.uG.value = ag * kar(.7, .38, otur2); mavi.userData.u.uT.value = z; ['l', 'r'].forEach((k, i) => { const f = K.kemik('foot_' + k)?.getWorldPosition(q2) || V(.37, .07, -.45); altin[i].position.set(f.x + .06, .004, f.z); altin[i].scale.set(1, kar(.16, .62, sik(zem / 1.9)), 1); altin[i].userData.u.uG.value = zem * .75; altin[i].userData.u.uT.value = z; yer[i].position.set(f.x + .07, .006, f.z); yer[i].userData.u.uG.value = zem * .34; yer[i].userData.u.uE.value.set(1, .62); O.uni.uAO.value[i].set(f.x + .06, 0, f.z, .10); });
+      O.uni.uEkG.value.setRGB(1, .58, .16).multiplyScalar(zem * 1.1); O.uni.uEkP.value.set(.46, .05, -.45, .22); O.uni.uEk2.value.setRGB(.2, .5, 1).multiplyScalar(ag * .35); O.uni.uEkP2.value.set(pe.x, pe.y * .5, pe.z, .25);
+      camera.position.set(...kP.al(t)); const h = kB.al(t); camera.up.set(0, 1, 0); camera.lookAt(...h); camera.fov = kar(34, 42, adim(3, 9, t)); nefes(camera, z, kar(1, 2.6, adim(17, 21, t))); bk.odak = camera.position.distanceTo(V(...h)); bk.diyafram = kar(6, 4, adim(3, 8, t));
+      // göz kararması
+      const ka = adim(17.6, 21.6, t); bk.vinyet = .48 + 2.6 * ka; bk.poz = 2.2 * (1 - .72 * ka); bk.doy = 1.02 - .75 * ka; bk.dalga = 1.1 * adim(17.4, 20, t); bk.bulanik = .55 * adim(18, 21.4, t); bk.karart = .96 * adim(23.6, 25.0, t); } };
+}
