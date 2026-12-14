@@ -30,6 +30,10 @@ On Windows with Python 3 installed, open `UYAN.bat`. On other systems, run `pyth
 
 The code structure and production tools are described in [DEVAM.md](DEVAM.md) (Turkish). The production scripts in `tools/` expect Windows, Blender and an `_is/` working folder that is not included in the repository.
 
+## License
+
+The code (`src/`, `tools/`, `index.html`, `uyan.py`, `UYAN.bat`) is released under the [MIT License](LICENSE). The models, music, sound effects and narration in `assets/` are not covered by this license and may not be used without permission. Third-party material is under its own license, listed below.
+
 ## Credits
 
 - [three.js](https://threejs.org), MIT (`lib/three/LICENSE`)

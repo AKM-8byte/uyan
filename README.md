@@ -30,6 +30,10 @@ Windows'ta Python 3 kuruluysa `UYAN.bat` dosyasını aç. Başka sistemlerde bu 
 
 Kodun yapısı ve üretim araçları [DEVAM.md](DEVAM.md) dosyasında. `tools/` içindeki üretim betikleri Windows, Blender ve depoya dahil olmayan `_is/` çalışma klasörünü bekler.
 
+## Lisans
+
+Kod (`src/`, `tools/`, `index.html`, `uyan.py`, `UYAN.bat`) [MIT lisansı](LICENSE) ile paylaşılır. `assets/` içindeki modeller, müzik, ses efektleri ve anlatım bu lisansa dahil değildir; izin almadan kullanılamaz. Üçüncü taraf içerikler aşağıdaki kendi lisanslarına tabidir.
+
 ## Kaynaklar
 
 - [three.js](https://threejs.org), MIT (`lib/three/LICENSE`)
